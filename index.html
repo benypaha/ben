@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Teachable Machine + MQTT (WSS 8884)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.4/dist/teachablemachine-image.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+  <style>
+    body { font-family: Arial; text-align: center; margin: 0; padding: 0; }
+    #webcam-container { max-width: 100%; margin: 10px auto; }
+    #webcam-container canvas { width: 100%; max-width: 640px; height: auto; }
+    video { max-width: 100%; height: auto; }
+    button { padding: 10px 20px; margin: 5px; font-size: 1em; }
+    #label-container { margin-top: 10px; font-size: 1.2em; }
+    .status { margin: 10px; padding: 10px; background: #f0f0f0; border-radius: 5px; }
+    .error { background: #ffebee; color: #c62828; }
+    .success { background: #e8f5e8; color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <h2>Teachable Machine + MQTT (WSS 8884)</h2>
+  <button onclick="init('environment')">Start (Back Camera)</button>
+  <button onclick="init('user')">Start (Front Camera)</button>
+  <button onclick="stop()">Stop</button>
+
+  <div id="status" class="status">กำลังเตรียมพร้อม...</div>
+  <div id="webcam-container"></div>
+  <div id="label-container"></div>
+
+  <script type="text/javascript">
+    const URL = "https://teachablemachine.withgoogle.com/models/m57viZm4N/";
+    const MQTT_TOPIC = "noei";
+
+    let model, webcam, labelContainer, maxPredictions;
+    let mqttClient;
+    let sending = false;
+    let paused = false;
+    let timeoutId;
+    let isRunning = false;
+
+    function updateStatus(message, type = "status") {
+      const statusDiv = document.getElementById("status");
